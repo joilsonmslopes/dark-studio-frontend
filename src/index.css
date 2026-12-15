@@ -1,0 +1,140 @@
+@font-face {
+  font-family: 'Inter Variable';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+:root {
+  font-family: 'Inter Variable', sans-serif;
+  background: #0e0f14;
+  color: #f4f4fa;
+  color-scheme: dark;
+  --border: #2c2e38;
+  --muted: #a0a3b5;
+  --accent: #ad96ff;
+  --surface: #181920;
+  scrollbar-color: #3a3c49 transparent;
+  scrollbar-width: thin;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, ol { margin: 0 }
+button, input { font: inherit }
+.wrap { width: min(1280px, 90%); margin: auto }
+header { background: #121319; border-bottom: 1px solid #252630 }
+.nav, .heading, .bar, .status, footer, .sceneTitle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.nav { height: 72px }
+.brand, .navEnd, .local, h2, .tools, .status span, .details, .sceneTitle span, footer span {
+  display: flex; align-items: center; gap: 9px;
+}
+.brand { font-weight: 720; font-size: 20px; letter-spacing: -.75px }
+.brand img { width: 34px }
+.navEnd { gap: 22px }
+.local { font-size: 13px; color: #bbbcca; border-right: 1px solid var(--border); padding-right: 22px }
+.local i { background: #5ad9ad; width: 7px; height: 7px; border-radius: 50% }
+#root .navEnd button, #root .outline { color: #dedee9; font-size: 13px }
+#root button svg { width: 17px; height: 17px }
+.heading { margin: 34px 0 26px }
+h1 { font-size: 32px; letter-spacing: -1.2px; font-weight: 690 }
+.heading p { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.55 }
+#root .outline { background: var(--surface); border-color: #383a46; padding: 9px 17px }
+#root .outline:hover { background: #22242e }
+.workspace { display: grid; grid-template-columns: 1.12fr 1fr; gap: 22px }
+.panel {
+  overflow: hidden; min-width: 0; border: 1px solid var(--border); background: var(--surface);
+  border-radius: 15px; display: flex; flex-direction: column; height: clamp(540px, calc(100dvh - 315px), 820px);
+}
+.bar { padding: 0 22px; min-height: 60px; border-bottom: 1px solid var(--border) }
+h2 { font-size: 16px; font-weight: 620; letter-spacing: -.35px }
+h2 svg { color: var(--accent); width: 20px }
+.tools { gap: 2px }
+.tools button { color: var(--muted) }
+.tools button:first-child { color: var(--accent); margin-right: 8px }
+.tools button:first-child::after { content: ''; height: 16px; background: var(--border); width: 1px; margin-left: 16px }
+.editor > .cm-theme-dark { flex: 1; min-height: 0; overflow: hidden }
+.editor .cm-editor { background: #111219; color: #dbdceb; font-size: 13px }
+.editor .cm-scroller { font-family: Consolas, 'Courier New', monospace; line-height: 1.75; padding: 14px 0; scrollbar-width: thin }
+.editor .cm-gutters { background: #111219; border: 0; color: #676b80; padding: 0 10px }
+.editor .cm-content { padding-right: 16px }
+.editor .cm-focused { outline: none }
+.editor:focus-within { border-color: #7663b8 }
+.status { border-top: 1px solid var(--border); padding: 12px 20px; font-size: 12px; min-height: 48px }
+.status span { color: #66d9b4; gap: 6px }
+.status svg, .details svg { width: 15px; height: 15px }
+.status small { color: var(--muted); font-size: inherit }
+.status strong { color: #ffaaa5; font-weight: 500 }
+.badge { font-size: 12px; font-weight: 550; background: #2d2646; color: #c0aaff; padding: 5px 10px; border-radius: 20px }
+.scroll { overflow: auto; min-height: 0; flex: 1; scrollbar-width: thin }
+.summary { padding: 20px 23px 16px; overflow-wrap: anywhere }
+h3 { letter-spacing: -.55px; font-size: 20px; font-weight: 650 }
+.details { color: var(--muted); font-size: 12px; margin-top: 8px; gap: 7px }
+.details i, footer i { height: 3px; width: 3px; border-radius: 50%; background: #717487; margin: 0 4px }
+ol { padding: 0 23px 14px; list-style: none }
+li { display: flex; gap: 17px; padding: 16px 0; border-top: 1px solid var(--border) }
+li:first-child { border: 0; padding-top: 4px }
+.art, .still { border-radius: 9px; flex: none; width: 75px; height: 109px; align-self: flex-start }
+.still, .empty { display: grid; place-content: center; justify-items: center; gap: 15px; background: #222430; color: var(--muted) }
+.empty { margin: 24px; padding: 35px; text-align: center; border-radius: 10px; font-size: 14px }
+.story { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.sceneTitle { font-size: 14px; font-weight: 640; line-height: 20px; flex-wrap: wrap; gap: 3px }
+.sceneTitle span { font-size: 11.5px; color: #b5b7c8; font-weight: 450; gap: 5px }
+.sceneTitle svg { width: 13px; height: 13px }
+.story p { color: #d1d3e0; font-size: 13px; line-height: 1.53; margin: 7px 0 10px; white-space: pre-wrap }
+.tags { display: flex; gap: 5px; flex-wrap: wrap }
+.tags span { padding: 4px 8px; border-radius: 5px; background: #262731; color: #b9bbcc; font-size: 11px; max-width: 100% }
+footer { padding: 22px 0 32px }
+footer > span { color: var(--muted); font-size: 12px }
+footer svg { width: 16px }
+#root .primary { padding: 12px 22px; color: white; background: #7954eb }
+#root .primary:hover { background: #8764f9 }
+#root .primary:disabled { opacity: .5 }
+.guide p, .info { font-size: 14px; line-height: 1.65; color: #c5c7d6; margin-bottom: 14px }
+@media(min-width: 821px) and (max-height: 850px) {
+  .nav { height: 60px }
+  .heading { margin: 20px 0 }
+  h1 { font-size: 28px }
+  .panel { height: max(410px, calc(100dvh - 246px)) }
+  .bar { min-height: 52px }
+  .summary { padding-block: 14px }
+  .art, .still { width: 60px; height: 87px }
+  li { padding-block: 11px }
+  .story p { margin: 4px 0 6px }
+  footer { padding: 15px 0 }
+}
+@media(max-width: 1000px) {
+  .wrap { width: 94% }
+  .workspace { gap: 14px; grid-template-columns: 1fr 1fr }
+  .bar { padding: 0 14px }
+  ol, .summary { padding-inline: 15px }
+  li { gap: 12px }
+  .art, .still { width: 62px; height: 90px }
+}
+@media(max-width: 820px) {
+  .workspace { grid-template-columns: 1fr }
+  .wrap { width: calc(100% - 32px) }
+  .nav { height: 60px }
+  .heading { margin: 24px 0 18px; flex-wrap: wrap }
+  .heading p { font-size: 13px }
+  h1 { font-size: 27px }
+  .editor { height: 460px }
+  .preview { height: auto }
+  .local { display: none }
+  footer { flex-wrap: wrap; gap: 18px }
+  footer .primary { width: 100% }
+  .bar { min-height: 52px; gap: 4px }
+  h2 { font-size: 14px; gap: 6px }
+  .tools { gap: 0 }
+  .tools button:first-child { margin: 0 }
+  .tools button:first-child::after, .tools .MuiButton-startIcon { display: none }
+  .tools button { padding: 6px }
+  .status { padding-inline: 12px; flex-wrap: wrap; gap: 5px }
+  .editor .cm-editor { font-size: 12px }
+  .editor .cm-gutters { padding: 0 3px }
+}
+@media(max-width: 390px) {
+  .editor h2 svg { display: none }
+  .bar { padding: 0 9px }
+  .sceneTitle { align-items: flex-start }
+}

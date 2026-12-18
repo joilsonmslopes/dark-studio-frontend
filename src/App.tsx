@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createGeneration, type Generation } from './generation'
+import GenerationStatus from './GenerationStatus'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Snackbar, ThemeProvider, Tooltip, createTheme } from '@mui/material'
 import { ArrowRight, Braces, CheckCircle2, CircleHelp, Copy, Download, FileJson, Film, ListVideo, Maximize2, Minimize2, Music2, Scan, Sparkles, TextAlignStart, Trash2, Upload, X } from 'lucide-react'
 import CodeMirror, { EditorView } from '@uiw/react-codemirror'
@@ -44,6 +46,9 @@ export default function App() {
   const [text, setText] = useState(initial)
   const [modal, setModal] = useState<'guide' | 'review' | 'example' | 'clear' | null>(null)
   const [notice, setNotice] = useState('')
+  const [generation, setGeneration] = useState<Generation>({ phase: 'idle' })
+  const [flow] = useState(() => createGeneration(setGeneration))
+  useEffect(() => flow.stop, [flow])
   const input = useRef<HTMLInputElement>(null)
   const result = validate(text)
   const valid = 'script' in result
@@ -77,7 +82,7 @@ export default function App() {
         alt=""
       />Dark Studio</div>
       <div className="navEnd">
-        <span className="local"><i />Modo local</span>
+        <span className="local"><i />Estúdio local</span>
         <Button
           startIcon={<CircleHelp />}
           onClick={() => setModal('guide')}
@@ -158,7 +163,12 @@ export default function App() {
             <div className="empty"><FileJson />A prévia aparecerá quando o roteiro for válido.</div>}</div>
         </section>
       </div>
-      <footer>
+      {generation.phase !== 'idle' && generation.phase !== 'confirm' ?
+        <GenerationStatus
+          state={generation}
+          onResume={flow.resume}
+          onDismiss={flow.dismiss}
+        /> : <footer>
         <span><Film />Vertical 9:16 <i /> 1080 × 1920 <i /> 30 fps</span>
         <Button
           className="primary"
@@ -167,7 +177,7 @@ export default function App() {
           disabled={!valid}
           onClick={() => setModal('review')}
         >Revisar roteiro</Button>
-      </footer>
+      </footer>}
     </main>
     <Dialog
       open={modal !== null}
@@ -188,23 +198,59 @@ export default function App() {
         {modal === 'guide' ? <div className="guide">
           <p>Importe um JSON ou edite o exemplo. Use um título, idioma pt-BR e de 1 a 10 cenas. Cada cena aceita até 1.000 caracteres de narração e de 1 a 5 palavras-chave.</p>
           <p>Escolha um efeito (ZOOM_IN, ZOOM_OUT ou STATIC) e um estilo de música ({Object.keys(moods).join(', ')}).</p>
-          <p>As ilustrações do exemplo são indicativas. A revisão e o download ficam no navegador. Salve o JSON antes de sair.</p>
+          <p>As ilustrações são exemplos. Baixar o JSON é gratuito. Gerar o vídeo envia o roteiro à API local e pode consumir créditos da ElevenLabs. Mantenha esta aba aberta para acompanhar.</p>
         </div> : modal === 'review' && valid ? <>
-          <p className="info">Confira a narração antes de baixar o JSON. Esta etapa não gera vídeo nem consome créditos.</p>
+          <p className="info">Confira a narração e as cenas. Você pode baixar o JSON ou avançar para a confirmação da geração.</p>
           <Preview script={result.script} />
         </> : <p>O texto atual será substituído. Salve uma cópia se quiser mantê-lo.</p>}
       </DialogContent>
-      <DialogActions sx={{ padding: 2 }}>
+      <DialogActions sx={{ padding: 2, flexWrap: 'wrap', rowGap: 1 }}>
         <Button onClick={close}>{modal === 'guide' ? 'Entendi' : 'Voltar'}</Button>
-        {modal === 'review' ? <Button
-          variant="contained"
+        {modal === 'review' && valid ? <><Button
           startIcon={<Download />}
           onClick={download}
-        >Baixar JSON</Button> : (modal === 'example' || modal === 'clear') && <Button
+        >Baixar JSON</Button>
+        <Button
+          variant="contained"
+          onClick={() => {
+            close()
+            flow.review(result.script, result.count)
+          }}
+        >Gerar vídeo</Button></> : (modal === 'example' || modal === 'clear') && <Button
           variant="contained"
           onClick={() => { setText(modal === 'example' ? initial : ''); close() }}
         >{modal === 'clear' ? 'Limpar' : 'Carregar exemplo'}</Button>}
       </DialogActions>
+    </Dialog>
+    <Dialog
+      open={generation.phase === 'confirm'}
+      onClose={() => { if (generation.phase === 'confirm') flow.dismiss() }}
+      fullWidth
+      maxWidth="xs"
+      aria-labelledby="confirm-title"
+      aria-describedby="credit-notice"
+      transitionDuration={{ exit: 0 }}
+    >
+      <DialogTitle id="confirm-title">Confirmar geração?</DialogTitle>
+      {generation.phase === 'confirm' && <>
+        <DialogContent>
+          <p className="generationTitle">{generation.script.title}</p>
+          <p
+            id="credit-notice"
+            className="info"
+          >A narração tem <strong>{generation.count.toLocaleString('pt-BR')} caracteres</strong>. Gerar este vídeo pode consumir créditos da ElevenLabs.</p>
+        </DialogContent>
+        <DialogActions sx={{ padding: 2, flexWrap: 'wrap', rowGap: 1 }}>
+          <Button
+            autoFocus
+            onClick={flow.dismiss}
+          >Cancelar</Button>
+          <Button
+            variant="contained"
+            onClick={flow.confirm}
+          >Confirmar geração</Button>
+        </DialogActions>
+      </>}
     </Dialog>
     <Snackbar
       open={!!notice}

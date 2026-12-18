@@ -1,4 +1,4 @@
-# Dark Studio — frontend v0.8c
+# Dark Studio — frontend
 
 Editor local de roteiros e acompanhamento da geração de vídeos verticais. O projeto fica em `dark-studio-frontend/`, ao lado de `dark-studio-api/`. É possível editar e baixar o roteiro sem o servidor Java.
 
@@ -26,7 +26,9 @@ Selecione uma entrada para consultar a API ou informe o UUID da pasta em `storag
 
 ## Verificações
 
-- `npm test` executa os testes de validação, confirmação, acompanhamento, histórico e reprocessamento com o executor nativo do Node e HTTP simulado.
+Para validar com o cache local do npm já preenchido, use `npm ci --offline --no-audit --no-fund` em um checkout limpo. O comando reinstala as dependências do lockfile. Os testes abaixo dispensam a API em execução e as credenciais. Para a execução normal, consulte também o README da API na pasta irmã.
+
+- `npm test` executa os testes de validação, confirmação, acompanhamento, histórico e reprocessamento com o executor nativo do Node e HTTP simulado. Inclui resposta atrasada ao trocar de vídeo e exigência de nova confirmação após fila cheia.
 - `npm run lint` executa o Oxlint.
 - `npm run build` verifica os tipos e gera a aplicação em `dist/`.
 - `npm run preview` serve a compilação localmente.

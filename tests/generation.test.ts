@@ -210,3 +210,38 @@ test('unavailable storage keeps a session history without blocking playback', ()
   assert.deepEqual(history.remove(id), [])
   assert.equal(notices.length, 1)
 })
+
+test('a late status cannot replace the next video after switching history entries', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const other = crypto.randomUUID()
+  const { flow, states } = setup(async url => String(url).endsWith(id)
+    ? pending.promise : Response.json({ id: other, status: 'COMPLETED', error: null }))
+  const first = flow.open({ id, title: 'Primeiro' })
+  flow.dismiss()
+  await flow.open({ id: other, title: 'Segundo' })
+  pending.resolve(job('FAILED'))
+  await first
+  const last = states.at(-1)
+  assert.ok(last?.phase === 'job' && last.job.id === other && last.job.status === 'COMPLETED')
+})
+
+test('queue overflow leaves the script available and requires a fresh confirmation', async () => {
+  let calls = 0
+  const { flow, review, states } = setup(async () => {
+    calls++
+    return calls === 1 ? new Response(null, { status: 429 }) : job('COMPLETED', 202)
+  })
+  review()
+  await flow.confirm()
+  const state = states.at(-1)
+  assert.ok(state?.phase === 'error' && state.message.includes('fila'))
+  await flow.confirm()
+  await flow.resume()
+  assert.equal(calls, 1)
+  flow.dismiss()
+  review()
+  await flow.confirm()
+  assert.equal(calls, 2)
+  const final = states.at(-1)
+  assert.ok(final?.phase === 'job' && final.job.status === 'COMPLETED')
+})

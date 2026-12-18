@@ -16,6 +16,16 @@ Em **Revisar roteiro**, escolha **Gerar vídeo** e confira o total de caracteres
 
 O acompanhamento consulta o estado até a conclusão ou falha. **Retomar consulta** usa apenas GET. Encerrar o acompanhamento não cancela o processamento na API. Quando o vídeo estiver pronto, confira o resultado no player vertical e use **Baixar MP4**.
 
+## Transições de entrada
+
+Na **Prévia das cenas**, escolha **Entrada** a partir da segunda cena. O seletor atualiza o JSON do editor. Confira as escolhas em **Revisar roteiro** e use **Baixar JSON** para guardar as mudanças. A prévia é textual. O efeito visual aparece no MP4 renderizado.
+
+- **Corte direto** é o padrão de roteiros antigos. Ao voltar para corte, o editor remove a duração.
+- **Fusão suave** e **Dissolução** usam 0,5 s por padrão. **Fade para preto** usa 0,6 s.
+- **Automática** segue o estilo musical e a posição da cena. Pode resultar em corte direto.
+
+Os valores de `transition` são `CUT`, `FADE`, `DISSOLVE`, `FADE_BLACK` e `AUTO`. Para ajustar além das opções do seletor, edite `transitionDuration` no JSON entre 0.1 e 1.5 segundo. A API encurta efeitos em cenas curtas. O movimento `effect` continua independente. Reprocessar pelo histórico usa o roteiro já salvo no servidor. Gerar com o roteiro do editor pode consumir créditos.
+
 ## Histórico e reprocessamento
 
 Após a primeira resposta válida de um job, **Histórico** guarda apenas o ID e o título no localStorage da origem atual. Use o mesmo navegador, perfil, endereço e porta para reencontrá-los. Em máquinas compartilhadas, remova registros privados pelo ícone de lixeira. Essa ação mantém os arquivos no servidor. Com armazenamento bloqueado ou ilegível, os novos registros ficam apenas na aba atual.

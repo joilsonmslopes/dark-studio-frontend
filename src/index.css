@@ -83,6 +83,13 @@ li:first-child { border: 0; padding-top: 4px }
 .sceneTitle svg { width: 13px; height: 13px }
 .story p { color: #d1d3e0; font-size: 13px; line-height: 1.53; margin: 7px 0 10px; white-space: pre-wrap }
 .tags { display: flex; gap: 5px; flex-wrap: wrap }
+.transition { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px }
+.transition label { display: grid; gap: 4px; color: var(--muted); font-size: 11px; max-width: 100% }
+.transition select {
+  color: #ddd7fa; background: #20212c; font: inherit; font-size: 12px; cursor: pointer;
+  border: 1px solid #393b49; border-radius: 7px; padding: 7px 9px; min-width: 0;
+}
+.transition select:focus-visible { outline: 2px solid var(--accent) }
 .tags span { padding: 4px 8px; border-radius: 5px; background: #262731; color: #b9bbcc; font-size: 11px; max-width: 100% }
 footer { padding: 22px 0 32px }
 .generationTitle { overflow-wrap: anywhere; font-weight: 600; margin-bottom: 12px }

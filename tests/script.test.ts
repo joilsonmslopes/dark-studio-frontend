@@ -1,9 +1,33 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validate, example } from '../src/script.ts'
+import { validate, example, changeTransition } from '../src/script.ts'
 
 const scene = example.scenes[0]
 const check = (fields: object) => validate(JSON.stringify({ ...example, ...fields }))
+
+test('transition settings round-trip without changing the original script or narration', () => {
+  const legacy = validate(JSON.stringify(example))
+  assert.ok('count' in legacy)
+  for (const type of ['AUTO', 'FADE', 'FADE_BLACK', 'DISSOLVE'] as const) {
+    for (const duration of [undefined, 0.1, 0.55, 1.5]) {
+      const updated = changeTransition(example, 1, type, duration)
+      const result = validate(JSON.stringify(updated))
+      assert.ok('count' in result)
+      assert.equal(result.count, legacy.count)
+      assert.deepEqual(result.script, updated)
+      assert.equal(changeTransition(updated, 1, 'CUT').scenes[1].transitionDuration, undefined)
+      assert.equal(example.scenes[1].transition, undefined)
+    }
+  }
+})
+
+test('rejects invalid types, durations, and an incoming blend on the first scene', () => {
+  assert.ok('error' in check({ scenes: [{ ...scene, transition: 'AUTO' }] }))
+  for (const fields of [{ transition: 'constructor' }, { transition: 1 }, { transitionDuration: 0.5 },
+    { transition: 'CUT', transitionDuration: 0.1 }, { transition: 'AUTO', transitionDuration: 1.6 },
+    { transition: 'FADE', transitionDuration: 0 }, { transition: 'FADE', transitionDuration: '0.5' }])
+    assert.ok('error' in check({ scenes: [scene, { ...scene, ...fields }] }))
+})
 
 test('accepts a complete example and nullable optional fields', () => {
   assert.ok('script' in check({ description: null, hashtags: null }))

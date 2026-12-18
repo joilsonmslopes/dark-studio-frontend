@@ -8,7 +8,7 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, 
 import { ArrowRight, Braces, CheckCircle2, CircleHelp, Copy, Download, FileJson, Film, ListVideo, Maximize2, Minimize2, Music2, Scan, Sparkles, TextAlignStart, Trash2, Upload, X } from 'lucide-react'
 import CodeMirror, { EditorView } from '@uiw/react-codemirror'
 import { json } from '@codemirror/lang-json'
-import { example, effects, moods, validate, type Script } from './script'
+import { changeTransition, example, effects, moods, transitions, validate, type Script, type Transition } from './script'
 import OceanArt from './OceanArt'
 
 const theme = createTheme({
@@ -22,7 +22,7 @@ const setup = { foldGutter: false, highlightActiveLine: false, highlightActiveLi
 const initial = JSON.stringify(example, null, 2)
 const icons = { ZOOM_IN: Maximize2, ZOOM_OUT: Minimize2, STATIC: Scan }
 
-function Preview({ script }: { script: Script }) {
+function Preview({ script, onChange }: { script: Script; onChange?: (script: Script) => void }) {
   return <>
     <div className="summary">
       <h3>{script.title}</h3>
@@ -31,6 +31,8 @@ function Preview({ script }: { script: Script }) {
     <ol>
       {script.scenes.map((scene, index) => {
         const Icon = icons[scene.effect]
+        const type = scene.transition ?? 'CUT'
+        const duration = scene.transitionDuration
         const illustration = example.scenes.findIndex(item => item.narration === scene.narration)
         return <li key={index}>
           {illustration >= 0 ? <OceanArt scene={illustration} /> : <div className="still"><Film /></div>}
@@ -38,6 +40,36 @@ function Preview({ script }: { script: Script }) {
             <div className="sceneTitle">Cena {String(index + 1).padStart(2, '0')} <span><Icon />{effects[scene.effect]}</span></div>
             <p>{scene.narration}</p>
             <div className="tags">{scene.mediaKeywords.map((tag, i) => <span key={i}>{tag}</span>)}</div>
+            {index > 0 && (onChange ? <div className="transition">
+              <label>Entrada
+                <select
+                  aria-label={'Entrada da cena ' + (index + 1)}
+                  value={type}
+                  onChange={event => onChange(changeTransition(script, index, event.target.value as Transition, duration ?? undefined))}
+                >
+                  {Object.entries(transitions).map(([key, name]) => <option
+                    key={key}
+                    value={key}
+                  >{name}</option>)}
+                </select>
+              </label>
+              {type !== 'CUT' && <label>Duração
+                <select
+                  aria-label={'Duração da transição da cena ' + (index + 1)}
+                  value={duration ?? ''}
+                  onChange={event => onChange(changeTransition(script, index, type, Number(event.target.value) || undefined))}
+                >
+                  <option value="">Padrão</option>
+                  {Array.from(new Set([0.2, 0.3, 0.5, 0.6, 0.8, 1, 1.5, ...(duration == null ? [] : [duration])]))
+                    .sort((a, b) => a - b).map(seconds => <option
+                      key={seconds}
+                      value={seconds}
+                    >{seconds.toLocaleString('pt-BR')} s</option>)}
+                </select>
+              </label>}
+            </div> : <div className="details">
+              {transitions[type]}{type !== 'CUT' && (duration == null ? ' · Duração padrão' : ' · ' + duration.toLocaleString('pt-BR') + ' s')}
+            </div>)}
           </div>
         </li>
       })}
@@ -180,7 +212,10 @@ export default function App() {
             <h2><ListVideo />Prévia das cenas</h2>
             {valid && <span className="badge">{result.script.scenes.length} {result.script.scenes.length === 1 ? 'cena' : 'cenas'}</span>}
           </div>
-          <div className="scroll">{valid ? <Preview script={result.script} /> :
+          <div className="scroll">{valid ? <Preview
+            script={result.script}
+            onChange={script => setText(JSON.stringify(script, null, 2))}
+          /> :
             <div className="empty"><FileJson />A prévia aparecerá quando o roteiro for válido.</div>}</div>
         </section>
       </div>
@@ -218,6 +253,7 @@ export default function App() {
       </DialogTitle>
       <DialogContent>
         {modal === 'guide' ? <div className="guide">
+          <p>A partir da segunda cena, escolha a entrada na prévia. A opção automática segue o estilo musical e pode usar corte direto. A duração padrão é 0,6 s para preto e 0,5 s para as demais transições. Em cenas curtas, a API reduz o tempo ou usa corte.</p>
           <p>Importe um JSON ou edite o exemplo. Use um título, idioma pt-BR e de 1 a 10 cenas. Cada cena aceita até 1.000 caracteres de narração e de 1 a 5 palavras-chave.</p>
           <p>Escolha um efeito (ZOOM_IN, ZOOM_OUT ou STATIC) e um estilo de música ({Object.keys(moods).join(', ')}).</p>
           <p>As ilustrações são exemplos. Baixar o JSON é gratuito. Gerar o vídeo envia o roteiro à API local e pode consumir créditos da ElevenLabs.</p>

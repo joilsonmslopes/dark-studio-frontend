@@ -3,11 +3,18 @@ export const moods = {
   DRAMATIC: 'Dramático', CALM: 'Calmo',
 }
 export const effects = { ZOOM_IN: 'Zoom in', ZOOM_OUT: 'Zoom out', STATIC: 'Estático' }
+export const transitions = {
+  CUT: 'Corte direto', AUTO: 'Automática', FADE: 'Fusão suave',
+  FADE_BLACK: 'Fade para preto', DISSOLVE: 'Dissolução',
+}
+export type Transition = keyof typeof transitions
 
 export type Scene = {
   narration: string
   mediaKeywords: string[]
   effect: keyof typeof effects
+  transition?: Transition | null
+  transitionDuration?: number | null
 }
 
 export type Script = {
@@ -17,6 +24,15 @@ export type Script = {
   hashtags?: string[] | null
   musicMood: keyof typeof moods
   scenes: Scene[]
+}
+
+export function changeTransition(script: Script, index: number, type: Transition, seconds?: number): Script {
+  const scenes = [...script.scenes]
+  const scene = { ...scenes[index], transition: type }
+  if (type === 'CUT' || seconds == null) delete scene.transitionDuration
+  else scene.transitionDuration = seconds
+  scenes[index] = scene
+  return { ...script, scenes }
 }
 
 export const example: Script = {
@@ -87,6 +103,16 @@ export function validate(text: string): Validation {
       return { error: label + 'use de 1 a 5 palavras-chave de até 100 caracteres cada.' }
     if (typeof scene.effect !== 'string' || !Object.hasOwn(effects, scene.effect))
       return { error: label + 'use ZOOM_IN, ZOOM_OUT ou STATIC em effect.' }
+    const type = scene.transition ?? 'CUT'
+    if (typeof type !== 'string' || !Object.hasOwn(transitions, type))
+      return { error: label + 'use CUT, AUTO, FADE, FADE_BLACK ou DISSOLVE em transition.' }
+    if (index === 0 && type !== 'CUT')
+      return { error: label + 'a primeira cena não tem transição de entrada.' }
+    const seconds = scene.transitionDuration
+    if (seconds != null && type === 'CUT')
+      return { error: label + 'remova transitionDuration para usar corte direto.' }
+    if (seconds != null && (typeof seconds !== 'number' || seconds < 0.1 || seconds > 1.5))
+      return { error: label + 'use transitionDuration entre 0.1 e 1.5 segundos.' }
     narration.push(strip(scene.narration))
   }
   const count = narration.join(' ').length

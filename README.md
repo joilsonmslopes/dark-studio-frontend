@@ -1,4 +1,4 @@
-# Dark Studio — frontend v0.8b
+# Dark Studio — frontend v0.8c
 
 Editor local de roteiros e acompanhamento da geração de vídeos verticais. O projeto fica em `dark-studio-frontend/`, ao lado de `dark-studio-api/`. É possível editar e baixar o roteiro sem o servidor Java.
 
@@ -14,11 +14,19 @@ Para gerar vídeos, inicie a API Spring Boot na pasta irmã com Java 21, FFmpeg,
 
 Em **Revisar roteiro**, escolha **Gerar vídeo** e confira o total de caracteres. **Confirmar geração** envia o roteiro e pode consumir créditos da ElevenLabs. O navegador envia um único POST por confirmação. Se o envio ficar sem resposta, confira a API antes de gerar novamente.
 
-Mantenha a aba aberta. O acompanhamento consulta o estado até a conclusão ou falha. Se uma consulta falhar, **Retomar consulta** usa apenas GET. Encerrar o acompanhamento ou recarregar a página perde o vínculo local e não cancela o processamento no servidor. A v0.8b não mantém histórico.
+O acompanhamento consulta o estado até a conclusão ou falha. **Retomar consulta** usa apenas GET. Encerrar o acompanhamento não cancela o processamento na API. Quando o vídeo estiver pronto, confira o resultado no player vertical e use **Baixar MP4**.
+
+## Histórico e reprocessamento
+
+Após a primeira resposta válida de um job, **Histórico** guarda apenas o ID e o título no localStorage da origem atual. Use o mesmo navegador, perfil, endereço e porta para reencontrá-los. Em máquinas compartilhadas, remova registros privados pelo ícone de lixeira. Essa ação mantém os arquivos no servidor. Com armazenamento bloqueado ou ilegível, os novos registros ficam apenas na aba atual.
+
+Selecione uma entrada para consultar a API ou informe o UUID da pasta em `storage/videos/<uuid>/` da API. Como o contrato não retorna o título, vídeos consultados manualmente recebem um nome abreviado. O servidor mantém os estados em memória e pode responder 404 após reiniciar.
+
+**Reprocessar** está disponível após esse 404, uma falha de processamento ou na revisão. Confirme somente se quiser substituir o MP4 ao concluir. A API reutiliza o roteiro salvo, imagens, alinhamento e áudio locais, sem chamar os fornecedores. Alterações no editor não afetam esse processo. Se os arquivos estiverem ausentes, recupere-os antes de tentar novamente.
 
 ## Verificações
 
-- `npm test` executa os testes de validação, confirmação e acompanhamento com o executor nativo do Node e HTTP simulado.
+- `npm test` executa os testes de validação, confirmação, acompanhamento, histórico e reprocessamento com o executor nativo do Node e HTTP simulado.
 - `npm run lint` executa o Oxlint.
 - `npm run build` verifica os tipos e gera a aplicação em `dist/`.
 - `npm run preview` serve a compilação localmente.

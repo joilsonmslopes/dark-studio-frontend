@@ -20,33 +20,43 @@ export class ApiError extends Error {
   }
 }
 
+export function isVideoId(id: unknown): id is string {
+  return typeof id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
+}
+
+export function fileUrl(id: string) {
+  return '/api/videos/' + encodeURIComponent(id) + '/file'
+}
+
 function isJob(value: unknown): value is VideoJob {
   if (!value || typeof value !== 'object') return false
   const job = value as Partial<VideoJob>
-  return typeof job.id === 'string' && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(job.id)
+  return isVideoId(job.id)
     && job.status !== undefined && statuses.includes(job.status)
     && (job.error === null || typeof job.error === 'string')
 }
 
 export function videoApi(request: typeof fetch = fetch) {
-  async function send(signal: AbortSignal, input: Script | string): Promise<VideoJob> {
-    const query = typeof input === 'string'
-    const url = query ? '/api/videos/' + encodeURIComponent(input) : '/api/videos'
+  async function send(signal: AbortSignal, input: Script | string, render = false): Promise<VideoJob> {
+    const known = typeof input === 'string'
+    const url = known ? '/api/videos/' + encodeURIComponent(input) + (render ? '/render' : '') : '/api/videos'
     const timeout = AbortSignal.timeout(15000)
     try {
       const response = await request(url, {
         signal: AbortSignal.any([signal, timeout]),
         redirect: 'error',
         cache: 'no-store',
-        ...(query ? { method: 'GET' } : {
+        ...(known ? { method: render ? 'POST' : 'GET' } : {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
         }),
       })
       if (!response.ok) {
+        if (render && response.status === 404) throw new ApiError('Pasta do vídeo não encontrada na API local.', 404)
+        if (render && response.status === 409) throw new ApiError('Vídeo em processamento ou recursos locais incompletos.', 409)
         throw new ApiError(errors[response.status] ?? 'A API retornou um erro inesperado (HTTP ' + response.status + ').', response.status)
       }
       const data: unknown = await response.json()
-      if (response.status !== (query ? 200 : 202) || !isJob(data) || (query && data.id !== input)) {
+      if (response.status !== (known && !render ? 200 : 202) || !isJob(data) || (known && data.id !== input)) {
         throw new ApiError('Resposta inválida da API.')
       }
       return data
@@ -61,5 +71,6 @@ export function videoApi(request: typeof fetch = fetch) {
   return {
     generate: (script: Script, signal: AbortSignal) => send(signal, script),
     get: (id: string, signal: AbortSignal) => send(signal, id),
+    render: (id: string, signal: AbortSignal) => send(signal, id, true),
   }
 }

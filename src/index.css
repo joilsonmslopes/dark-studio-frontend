@@ -86,6 +86,21 @@ li:first-child { border: 0; padding-top: 4px }
 .tags span { padding: 4px 8px; border-radius: 5px; background: #262731; color: #b9bbcc; font-size: 11px; max-width: 100% }
 footer { padding: 22px 0 32px }
 .generationTitle { overflow-wrap: anywhere; font-weight: 600; margin-bottom: 12px }
+.player { display: block; margin: auto; width: min(100%, 34dvh); aspect-ratio: 9/16; background: black; border-radius: 12px }
+.historyRow, .lookup { display: flex; gap: 10px; align-items: center }
+.lookup { margin: 20px 0; align-items: flex-start }
+@media(max-width: 450px) {
+  .lookup { flex-direction: column; align-items: stretch }
+}
+.historyRow { border-top: 1px solid var(--border); padding: 8px 0 }
+.historyRow button:first-child { flex: 1; justify-content: flex-start; text-align: left; overflow-wrap: anywhere }
+.historyRow small { display: block; color: var(--muted); font-weight: 400 }
+@media(max-width: 520px) {
+  .navEnd { gap: 0 }
+  .brand { font-size: 16px; gap: 5px }
+  .brand img { width: 26px }
+  .navEnd .MuiButton-startIcon { display: none }
+}
 .generation {
   display: flex; align-items: flex-start; gap: 14px; margin: 18px 0 28px;
   background: var(--surface); padding: 18px; border-radius: 12px; border: 1px solid var(--border);

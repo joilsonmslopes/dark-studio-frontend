@@ -4,6 +4,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { createGeneration, type Generation } from '../src/generation.ts'
 import { videoApi, type VideoStatus } from '../src/videoApi.ts'
 import { example, validate } from '../src/script.ts'
+import { createHistory, readHistory, saveHistory } from '../src/history.ts'
+import { fileUrl } from '../src/videoApi.ts'
 
 const id = crypto.randomUUID()
 const script = validate(JSON.stringify(example))
@@ -141,4 +143,70 @@ test('rejects malformed responses, unknown statuses and mismatched job IDs', asy
     Response.json({ id: crypto.randomUUID(), status: 'COMPLETED', error: null })]) {
     await assert.rejects(videoApi(async () => response).get(id, new AbortController().signal), /inválida/)
   }
+})
+
+test('recovers after GET 404 with one explicit bodyless render and resumes polling', async () => {
+  const calls: string[] = []
+  const url = '/api/videos/' + id
+  const { flow, states } = setup(async (target, init) => {
+    calls.push(init?.method + ' ' + target)
+    assert.equal(init?.body, undefined)
+    if (calls.length === 1) return new Response(null, { status: 404 })
+    return calls.length === 2 ? job('PENDING', 202) : job('COMPLETED')
+  })
+  const entry = { id, title: 'Teste' }
+  await Promise.all([flow.open(entry), flow.open(entry)])
+  const missing = states.at(-1)
+  assert.ok(missing?.phase === 'error' && missing.missing)
+  assert.deepEqual(calls, ['GET ' + url])
+  await Promise.all([flow.reprocess(), flow.reprocess()])
+  await delay(40)
+  assert.deepEqual(calls, ['GET ' + url, 'POST ' + url + '/render', 'GET ' + url])
+  const result = states.at(-1)
+  assert.ok(result?.phase === 'job' && result.job.status === 'COMPLETED')
+  assert.equal(fileUrl(result.job.id), url + '/file')
+})
+
+test('render failure allows GET only on resume and never falls back to generation', async () => {
+  for (const code of [404, 409, 429, 503, 0]) {
+    const calls: string[] = []
+    const { flow, states } = setup(async (target, init) => {
+      calls.push(init!.method!)
+      if (init?.method === 'GET') return job('COMPLETED')
+      assert.equal(target, '/api/videos/' + id + '/render')
+      if (!code) throw new TypeError('offline')
+      return new Response('private detail', { status: code })
+    })
+    await flow.open({ id, title: 'Teste' })
+    await flow.reprocess()
+    const state = states.at(-1)
+    assert.ok(state?.phase === 'error' && !state.missing && !state.message.includes('private detail'))
+    await flow.reprocess()
+    await flow.resume()
+    assert.deepEqual(calls, ['GET', 'POST', 'GET'])
+  }
+})
+
+test('history persists only IDs and titles, filters malformed records and deduplicates', () => {
+  const item = { id, title: 'Teste' }
+  let value = ''
+  const storage = { setItem: (_: string, data: string) => { value = data }, getItem: () => value }
+  const extra = { ...item, script: example }
+  saveHistory(storage, [extra])
+  assert.deepEqual(JSON.parse(value), [item])
+  value = JSON.stringify([null, {}, { ...item, id: '../' }, { id, title: ' ' }, item, extra])
+  assert.deepEqual(readHistory(storage), [item])
+  saveHistory(storage, [])
+  assert.deepEqual(readHistory(storage), [])
+})
+
+test('unavailable storage keeps a session history without blocking playback', () => {
+  const notices: string[] = []
+  const history = createHistory(message => notices.push(message), () => { throw new Error() })
+  const item = { id, title: 'Teste' }
+  history.remember(item)
+  history.remember(item)
+  assert.deepEqual(history.list(), [item])
+  assert.deepEqual(history.remove(id), [])
+  assert.equal(notices.length, 1)
 })

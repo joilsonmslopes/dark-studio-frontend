@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createGeneration, type Generation } from './generation'
 import GenerationStatus from './GenerationStatus'
+import HistoryDialog from './HistoryDialog'
+import { createHistory, type Production } from './history'
+import { History } from 'lucide-react'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Snackbar, ThemeProvider, Tooltip, createTheme } from '@mui/material'
 import { ArrowRight, Braces, CheckCircle2, CircleHelp, Copy, Download, FileJson, Film, ListVideo, Maximize2, Minimize2, Music2, Scan, Sparkles, TextAlignStart, Trash2, Upload, X } from 'lucide-react'
 import CodeMirror, { EditorView } from '@uiw/react-codemirror'
@@ -47,7 +50,20 @@ export default function App() {
   const [modal, setModal] = useState<'guide' | 'review' | 'example' | 'clear' | null>(null)
   const [notice, setNotice] = useState('')
   const [generation, setGeneration] = useState<Generation>({ phase: 'idle' })
-  const [flow] = useState(() => createGeneration(setGeneration))
+  const [showHistory, setShowHistory] = useState(false)
+  const [entries, setEntries] = useState<Production[]>([])
+  const [history] = useState(() => createHistory(setNotice))
+  const [flow] = useState(() => {
+    let lastId = ''
+    return createGeneration(next => {
+      setGeneration(next)
+      if (next.phase === 'idle') lastId = ''
+      if (next.phase === 'job' && next.job.id !== lastId) {
+        lastId = next.job.id
+        history.remember({ id: lastId, title: next.title })
+      }
+    })
+  })
   useEffect(() => flow.stop, [flow])
   const input = useRef<HTMLInputElement>(null)
   const result = validate(text)
@@ -83,6 +99,11 @@ export default function App() {
       />Dark Studio</div>
       <div className="navEnd">
         <span className="local"><i />Estúdio local</span>
+        <Button
+          startIcon={<History />}
+          disabled={generation.phase !== 'idle'}
+          onClick={() => { setEntries(history.list()); setShowHistory(true) }}
+        >Histórico</Button>
         <Button
           startIcon={<CircleHelp />}
           onClick={() => setModal('guide')}
@@ -166,6 +187,7 @@ export default function App() {
       {generation.phase !== 'idle' && generation.phase !== 'confirm' ?
         <GenerationStatus
           state={generation}
+          onRender={flow.reprocess}
           onResume={flow.resume}
           onDismiss={flow.dismiss}
         /> : <footer>
@@ -198,7 +220,8 @@ export default function App() {
         {modal === 'guide' ? <div className="guide">
           <p>Importe um JSON ou edite o exemplo. Use um título, idioma pt-BR e de 1 a 10 cenas. Cada cena aceita até 1.000 caracteres de narração e de 1 a 5 palavras-chave.</p>
           <p>Escolha um efeito (ZOOM_IN, ZOOM_OUT ou STATIC) e um estilo de música ({Object.keys(moods).join(', ')}).</p>
-          <p>As ilustrações são exemplos. Baixar o JSON é gratuito. Gerar o vídeo envia o roteiro à API local e pode consumir créditos da ElevenLabs. Mantenha esta aba aberta para acompanhar.</p>
+          <p>As ilustrações são exemplos. Baixar o JSON é gratuito. Gerar o vídeo envia o roteiro à API local e pode consumir créditos da ElevenLabs.</p>
+          <p>Use o Histórico para acompanhar ou baixar um vídeo. Você também pode informar o ID de uma pasta local. Reprocessar reutiliza os arquivos salvos e substitui o MP4 após o sucesso.</p>
         </div> : modal === 'review' && valid ? <>
           <p className="info">Confira a narração e as cenas. Você pode baixar o JSON ou avançar para a confirmação da geração.</p>
           <Preview script={result.script} />
@@ -252,6 +275,15 @@ export default function App() {
         </DialogActions>
       </>}
     </Dialog>
+    {showHistory && <HistoryDialog
+      entries={entries}
+      onClose={() => setShowHistory(false)}
+      onOpen={item => {
+        setShowHistory(false)
+        void flow.open(item)
+      }}
+      onRemove={id => setEntries(history.remove(id))}
+    />}
     <Snackbar
       open={!!notice}
       message={notice}

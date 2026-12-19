@@ -223,6 +223,7 @@ export default function App() {
         <GenerationStatus
           state={generation}
           onRender={flow.reprocess}
+          onRevision={flow.followRevision}
           onResume={flow.resume}
           onDismiss={flow.dismiss}
         /> : <footer>

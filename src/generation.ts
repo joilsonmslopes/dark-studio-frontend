@@ -51,6 +51,17 @@ export function createGeneration(update: (state: Generation) => void, api = vide
   }
 
   return {
+    followRevision(job: VideoJob) {
+      if (!(state.phase === 'job' && state.job.status === 'COMPLETED')
+        && !(state.phase === 'error' && state.missing)) return
+      const title = (state.title.replace(/ · Revisão$/, '').slice(0, 188) + ' · Revisão')
+      stop()
+      controller = new AbortController()
+      publish({ phase: 'job', title, job })
+      if (job.status === 'PENDING' || job.status === 'PROCESSING') {
+        return run(title, job.id, controller.signal)
+      }
+    },
     open({ id, title }: Production) {
       if (state.phase !== 'idle') return
       controller = new AbortController()

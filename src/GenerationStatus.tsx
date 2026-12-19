@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import { CircleAlert, Download, RefreshCw } from 'lucide-react'
-import { fileUrl } from './videoApi'
+import { fileUrl, type VideoJob } from './videoApi'
+import SceneReview from './SceneReview'
 import type { Generation } from './generation'
 
 type Props = {
   state: Exclude<Generation, { phase: 'idle' | 'confirm' }>
   onResume: () => void
   onRender: () => void
+  onRevision: (job: VideoJob) => void
   onDismiss: () => void
 }
 
-export default function GenerationStatus({ state, onResume, onRender, onDismiss }: Props) {
+export default function GenerationStatus({ state, onResume, onRender, onRevision, onDismiss }: Props) {
+  const [review, setReview] = useState(false)
   const [playbackError, setPlaybackError] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
@@ -31,6 +34,22 @@ export default function GenerationStatus({ state, onResume, onRender, onDismiss 
     : state.phase === 'checking' ? 'Consultando a API…' : state.phase === 'rendering'
       ? 'Solicitando reprocessamento…' : 'Enviando roteiro…'
 
+  const sourceId = state.phase === 'job' && state.job.status === 'COMPLETED' ? state.job.id
+    : state.phase === 'error' && state.missing ? state.id : undefined
+  if (review && sourceId) return <SceneReview
+    id={sourceId}
+    title={state.title}
+    onClose={() => setReview(false)}
+    onCreated={job => {
+      setReview(false)
+      setPlaybackError(false)
+      onRevision(job)
+    }}
+  />
+  const images = sourceId && <Button
+    variant="outlined"
+    onClick={() => setReview(true)}
+  >Revisar imagens</Button>
   const renderButton = <Button
     startIcon={<RefreshCw />}
     onClick={() => setConfirm(true)}
@@ -87,6 +106,7 @@ export default function GenerationStatus({ state, onResume, onRender, onDismiss 
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', padding: 2, gap: 1 }}>
         <Button onClick={onDismiss}>Voltar ao roteiro</Button>
+        {images}
         {renderButton}
         <Button
           href={url}
@@ -112,6 +132,7 @@ export default function GenerationStatus({ state, onResume, onRender, onDismiss 
       {!done && <p>Mantenha esta aba aberta para acompanhar.</p>}
     </div>
     {(done || status) && <div className="generationActions">
+      {images}
       {(status === 'FAILED' || (state.phase === 'error' && state.missing)) && renderButton}
       <Button onClick={onDismiss}>{resume || !done ? 'Encerrar acompanhamento' : 'Voltar ao roteiro'}</Button>
       {resume && <Button

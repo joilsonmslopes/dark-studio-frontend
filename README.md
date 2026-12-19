@@ -1,5 +1,11 @@
 # Dark Studio — frontend
 
+## Revisar imagens de um vídeo salvo
+
+Abra o vídeo pelo histórico ou consulte o ID. Em **Revisar imagens**, escolha a cena e compare a imagem atual com uma nova. Use **Importar imagem** para JPEG ou PNG de até 8 MB e 16 megapixels. Informe o crédito se disponível e use apenas arquivos autorizados. A opção **Buscar** envia o termo ao Pixabay quando necessário e pode carregar prévias externas.
+
+Selecione **Salvar nova versão** e confirme a renderização. Cada troca cria um vídeo independente no histórico e ocupa espaço adicional. A revisão reutiliza o roteiro salvo, a narração e as demais cenas. Alterações no editor não entram nessa cópia. Para trocar outra imagem, abra a nova versão. Após reiniciar a API, a revisão ainda pode estar disponível mesmo quando a consulta do job retorna 404.
+
 Editor local de roteiros e acompanhamento da geração de vídeos verticais. O projeto fica em `dark-studio-frontend/`, ao lado de `dark-studio-api/`. É possível editar e baixar o roteiro sem o servidor Java.
 
 ## Execução

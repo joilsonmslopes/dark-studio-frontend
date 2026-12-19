@@ -28,7 +28,7 @@ export function fileUrl(id: string) {
   return '/api/videos/' + encodeURIComponent(id) + '/file'
 }
 
-function isJob(value: unknown): value is VideoJob {
+export function isJob(value: unknown): value is VideoJob {
   if (!value || typeof value !== 'object') return false
   const job = value as Partial<VideoJob>
   return isVideoId(job.id)
